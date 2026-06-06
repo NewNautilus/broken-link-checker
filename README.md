@@ -1,161 +1,157 @@
-[Broken Link Checker](https://apify.com/khadinakbar/broken-link-checker?fpr=data)
+[Broken Link Checker](https://apify.com/accurate_pouch/broken-link-checker?fpr=data)
 
-# Broken Link Checker — Find 404s, Dead Links, Redirects & Slow Pages
+Find every broken link on your website. Recursively crawl from any start URL and report all 404 errors, bad redirects, timeouts, and server errors — with the exact page and anchor text where each broken link was found.
 
-Scan a **whole website**, a **list of URLs**, or every URL in a **sitemap.xml** and find every broken link — 404s, server errors, timeouts, SSL/DNS failures, redirect chains, and slow pages. Each broken link comes with the **source page** that linked to it, the **anchor text**, the **HTTP status**, the **redirect chain**, and a **failure class** like `broken`, `redirect_loop`, `timeout`, `dns_error`, or `ssl_error`. Built for SEO audits, content QA, site migrations, and AI-agent link health checks.
+---
 
-Try it now — paste a website URL and get a CSV of every broken link in minutes.
+## Why this exists
 
-## What does Broken Link Checker do?
+Broken links hurt your SEO rankings, frustrate visitors, and make your site look unmaintained. Manually checking links on a 500-page site takes hours. This actor crawls your entire site in minutes, checks every internal and external link, and gives you a structured report.
 
-Broken Link Checker is a fast, configurable link auditor that runs on the [Apify platform](https://apify.com/about). Three modes cover every link-checking workflow:
+- **Recursive crawling** — follows internal links up to a configurable depth, not just one page
+- **External link checking** — lightweight HEAD requests to verify links to other domains
+- **Status categorization** — every link classified as broken (404/410/5xx), redirect (301/302), timeout, or OK
+- **Severity levels** — critical (404, 5xx), warning (redirects, timeouts), info (working links)
+- **Context** — shows which page the broken link was found on and what the anchor text says
+- **100 links** — try it on your site with zero risk
 
-- **Crawl mode** — start at a URL, crawl up to N pages on the same domain, extract every link (`<a>`, `<img>`, `<script>`, `<link>`, `<iframe>` if enabled), and verify each one.
-- **List mode** — paste up to 5,000 URLs and get HTTP status + classification for each. No crawling.
-- **Sitemap mode** — point at a `sitemap.xml` (sitemap-index files supported) and verify every URL inside.
+---
 
-For every URL the actor tries `HEAD` first (fast, ~1 KB), then falls back to `GET` if the server returns an ambiguous code (405, 403, 501, etc.) — exactly how a real browser would. Redirects are tracked hop-by-hop so you can see the full chain. Output ships as a structured dataset you can download as CSV / JSON / Excel, query via the [Apify API](https://docs.apify.com/api/v2), schedule, or call from Make / Zapier / your own code.
+## Quick start
 
-## Why use Broken Link Checker?
+```
+{
+    "startUrl": "https://example.com",
+    "maxDepth": 3,
+    "maxPages": 500,
+    "checkExternalLinks": true
+}
+```
 
-- **Fix SEO-killing 404s** — broken internal links bleed PageRank and frustrate users; broken outbound links damage E-E-A-T signals.
-- **Validate site migrations** — confirm every old URL 301s correctly to its new home; flag redirect chains that lose link equity.
-- **Audit content at scale** — agencies running monthly link-rot reports, enterprises auditing 10,000+ blog posts.
-- **Pre-launch QA** — catch dead links in marketing pages, docs, and email templates before they go live.
-- **AI agents** — perfect MCP tool for Claude / GPT agents auditing site quality. Predictable cost (~$0.001 per URL), structured JSON output, no setup required.
+Hit **Start** and get a full report in minutes.
 
-## How to use Broken Link Checker
+---
 
-1. Open the actor on Apify Console and click **Try for free**.
-2. Pick an **input mode**:
+## Feature comparison
 
-- `crawl` → paste a website URL into **Website URL** and set **Max pages**.
-- `list` → paste your URLs into **URLs to verify**.
-- `sitemap` → paste your sitemap.xml URL into **Website URL**.
-3. (Optional) Tune **Max links to verify**, toggle **Check external links**, and enable **Check images, scripts, and stylesheets** for a full content audit.
-4. Click **Save & Start**. The actor reports progress in real-time.
-5. When finished, open the **Output** tab → download as **CSV**, **JSON**, or **Excel**, or pull via the [Apify API](https://docs.apify.com/api/v2).
+| Feature | HTTP Status Checker | parseforge | **This actor** |
+| --- | --- | --- | --- |
+| Single URL check | Yes | Yes | Yes |
+| Recursive site crawl | No | Yes | Yes |
+| External link checking | No | Yes | Yes |
+| Status categorization | No | Basic | 404/301/302/500/timeout |
+| Severity classification | No | No | critical / warning / info |
+| Anchor text context | No | No | Yes |
+| Source page tracking | No | Yes | Yes |
+| Configurable depth | No | Yes | Yes |
+| Configurable max pages | No | Yes | Yes |
+| Respect robots.txt | No | No | Yes (configurable) |
+| URL pattern exclusion | No | No | Yes (glob patterns) |
+| Dry run mode | No | No | Yes |
+| Free tier | No | No | **100 links free** |
+
+---
 
 ## Input
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `mode` | string | `crawl` | One of `crawl`, `list`, `sitemap`. |
-| `startUrl` | string | — | Required for `crawl` and `sitemap`. The site to crawl or the `sitemap.xml` URL. |
-| `urls` | array | — | Required for `list`. Up to 5,000 URLs. |
-| `maxPages` | int | 50 | Max internal pages to crawl (`crawl` mode only). |
-| `maxLinksToCheck` | int | 500 | Hard cap on links verified per run. |
-| `checkExternalLinks` | bool | true | Verify links pointing to other domains. |
-| `checkAssets` | bool | false | Also check `<img>`, `<script>`, `<link>`, `<iframe>` URLs. |
-| `onlyReportBroken` | bool | true | Dataset contains only failing links. Set to `false` for a full inventory. |
-| `slowThresholdMs` | int | 5000 | Above this, link is classified `slow`. |
-| `requestTimeoutMs` | int | 15000 | Per-request timeout in milliseconds. |
-| `maxConcurrency` | int | 20 | Parallel verification requests. |
-| `maxRedirects` | int | 10 | Max hops before classifying as `redirect_loop`. |
-| `userAgent` | string | ApifyBrokenLinkChecker UA | Custom User-Agent for all requests. |
-| `proxyConfiguration` | object | Apify datacenter | Proxy settings; switch to residential only if blocked. |
+| `startUrl` | string | *(required)* | URL to start crawling from |
+| `maxDepth` | integer | `3` | Maximum link depth to follow (1–10) |
+| `maxPages` | integer | `500` | Maximum pages to crawl (1–10,000) |
+| `checkExternalLinks` | boolean | `true` | Check links pointing to other domains |
+| `respectRobotsTxt` | boolean | `true` | Skip pages disallowed by robots.txt |
+| `ignoredPatterns` | array | `[]` | URL patterns to skip (glob-style: `*logout*`, `*admin*`) |
+| `outputFormat` | enum | `broken-only` | `broken-only` or `all` |
+| `sitemapUrl` | string | *(auto-detect)* | URL to sitemap.xml. If not set, auto-checks `/sitemap.xml` and `/sitemap_index.xml` |
+| `webhookUrl` | string | *(optional)* | POST full JSON results to this URL when audit completes |
+| `googleSheetsId` | string | *(optional)* | Export broken links to this Google Sheet (spreadsheet ID) |
+| `googleServiceAccountKey` | string | *(optional)* | Google Service Account JSON key for Sheets export |
+| `dryRun` | boolean | `false` | Preview what would be crawled — no charges |
+
+---
 
 ## Output
 
-Each broken link becomes a structured record in the dataset.
-
 ```
 {
-    "url": "https://example.com/missing-page",
-    "finalUrl": "https://example.com/missing-page",
-    "status": 404,
-    "statusText": "Not Found",
-    "classification": "broken",
-    "isBroken": true,
-    "sourceUrl": "https://example.com/blog/post-with-broken-link",
-    "anchorText": "see our pricing",
-    "linkType": "a",
-    "allSources": [
-        { "sourceUrl": "https://example.com/blog/post-with-broken-link", "anchorText": "see our pricing", "linkType": "a" }
-    ],
-    "method": "GET",
-    "hops": 0,
-    "redirectChain": [],
-    "durationMs": 234,
-    "error": null,
-    "checkedAt": "2026-05-03T19:55:00.000Z"
+    "status": "success",
+    "startUrl": "https://example.com",
+    "summary": {
+        "pagesChecked": 142,
+        "linksChecked": 1847,
+        "brokenLinks": 12,
+        "redirects": 34,
+        "errors": 3
+    },
+    "brokenLinks": [
+        {
+            "url": "https://example.com/old-page",
+            "statusCode": 404,
+            "statusCategory": "broken",
+            "severity": "critical",
+            "foundOn": "https://example.com/blog/post-1",
+            "anchorText": "Learn more",
+            "lastChecked": "2026-04-13T10:30:00Z",
+            "error": null
+        }
+    ]
 }
 ```
 
-The final record is a `_summary: true` row with totals and a per-class breakdown.
+### Status categories
 
-You can download the dataset in JSON, CSV, Excel, HTML, RSS, or XML, or pull it via API.
+| Category | HTTP codes | Severity | Meaning |
+| --- | --- | --- | --- |
+| `broken` | 404, 410, 5xx | critical | Link target is dead or server is failing |
+| `redirect` | 301, 302, 303, 307, 308 | warning | Link works but goes through a redirect — consider updating |
+| `timeout` | — | warning | Server did not respond within 10 seconds |
+| `error` | — | critical | Network error, DNS failure, or connection refused |
+| `ok` | 2xx | info | Link is working (only shown in `all` output mode) |
 
-## Data table
+---
 
-| Field | Description |
-| --- | --- |
-| `url` | Normalized URL that was checked. |
-| `finalUrl` | URL after following redirects. |
-| `status` | HTTP status of the final response. `null` if no response. |
-| `statusText` | HTTP status reason phrase. |
-| `classification` | One of `ok`, `slow`, `redirect_chain`, `redirect_loop`, `broken`, `timeout`, `dns_error`, `ssl_error`, `connection_refused`, `blocked`, `error`. |
-| `isBroken` | `true` for any failing class — easy filter for actionable rows. |
-| `sourceUrl` | First page on the crawled site that linked to this URL. |
-| `anchorText` | Visible link text (or alt/title for assets), trimmed and capped at 200 chars. |
-| `linkType` | How it was referenced: `a`, `img`, `script`, `link`, `iframe`, `sitemap`, `list`. |
-| `allSources` | Up to 5 source pages that link to this URL. |
-| `method` | HTTP method used for the final response (`HEAD` or `GET`). |
-| `hops` | Redirect hops followed. |
-| `redirectChain` | Array of `{ from, to, status }` per hop. |
-| `durationMs` | Total verification time. |
-| `error` | `{ code, message }` when verification failed. |
-| `checkedAt` | ISO 8601 timestamp. |
+## Pricing
 
-## How much does it cost to check broken links?
+**$0.003 per link checked** (pay-per-event pricing).
 
-Broken Link Checker uses **pay-per-event** pricing — only pay for what you actually verify.
+- Only charged on successful runs — errors and dry runs are never charged.
+- 500 links = $1.50
+- 2,000 links = $6.00
 
-| Event | Price |
-| --- | --- |
-| Actor start | $0.00005 |
-| Link checked | $0.001 per URL verified |
+---
 
-**Typical costs:**
+## Performance
 
-- Small site crawl (50 pages, 200 links) → **$0.20**
-- Bulk URL list (1,000 URLs) → **~$1.00**
-- Full sitemap (5,000 URLs) → **~$5.00**
+- Uses CheerioCrawler (pure HTTP) — no headless browser overhead
+- Default concurrency handled by Crawlee's built-in request queue
+- External links checked with parallel HEAD requests (batches of 20)
+- Typical: 200–500 links/minute depending on target site response time
+- 10-second timeout per request, 1 retry on failure
 
-There are no monthly fees, no setup fees, and runs that fail before discovering links cost only the negligible $0.00005 start fee.
+---
 
-## Tips & advanced options
+## Limitations
 
-- **Cut cost in half** by setting `checkExternalLinks: false` — most sites have more outbound links than internal pages.
-- **Skip asset checks** (`checkAssets: false`) for hyperlink-only audits — typical sites have 5-10× more assets than `<a>` links.
-- **Use `mode: 'list'` for outreach link audits** — paste your placement URLs directly without crawling.
-- **Use `mode: 'sitemap'`** for full URL coverage on sites with deep navigation that's hard to crawl.
-- For **rate-limited targets**, drop `maxConcurrency` to `5-10` and increase `requestTimeoutMs`.
-- For **fragile sites that block bots**, switch `proxyConfiguration.apifyProxyGroups` to `["RESIDENTIAL"]` and customize `userAgent` to a real browser string.
-- **Combine with other Apify tools**: pair with [Bulk Website Contact Extractor](https://apify.com/khadinakbar/bulk-website-contact-extractor) to find broken backlinks AND contact owners, or feed sitemaps from [Sitemap URL Extractor](https://apify.com/mikolabs/sitemap-url-extractor).
+- JavaScript-rendered links are not detected. This actor uses HTTP requests only (CheerioCrawler), not a headless browser. Links injected by JavaScript after page load will be missed.
+- Some sites aggressively block crawlers. If you see many timeouts, try reducing `maxConcurrency` or disabling `checkExternalLinks`.
+- External links are checked with HEAD requests only. Some servers respond differently to HEAD vs GET — a HEAD 404 does not always mean GET would also 404.
+- Maximum 10,000 pages per run to prevent runaway costs.
 
-## Schedule recurring link audits
+---
 
-On Apify Console, open the **Schedules** tab on the actor and add a cron expression — e.g. `0 6 * * 1` to run every Monday at 6 AM. Combine with the [Apify webhook integration](https://docs.apify.com/platform/integrations) to push results into Slack, Google Sheets, or your own monitoring stack.
+## Related Tools by Rashadamom
 
-## FAQ
+- **[Domain Age Checker](https://apify.com/accurate_pouch/domain-age-checker)** — Check registration date, expiration, registrar, and age for any domain via RDAP.
+- **[Tech Stack Detector](https://apify.com/accurate_pouch/tech-stack-detector)** — Detect frameworks, CMS, analytics, CDN, and 100+ technologies for any list of URLs.
+- **[Google Sheets Reader & Writer](https://apify.com/accurate_pouch/google-sheets-rw)** — Read any Google Sheet to JSON or append rows. Service Account auth — no OAuth blocks.
 
-**Does it follow `robots.txt`?**
-The actor verifies links by issuing a single HEAD/GET per URL — the same load a normal browser visit would create. For polite crawling, the `crawl` mode respects `robots.txt` via Crawlee's defaults; you can override per request if needed.
+ 
 
-**Can it check authenticated pages?**
-Not yet. Add an issue if you'd like cookie-based authentication added.
+---
 
-**What counts as a "broken" link?**
-The `isBroken` flag is `true` for these classes: `broken` (4xx/5xx, except 403/429), `timeout`, `dns_error`, `ssl_error`, `connection_refused`, `redirect_loop`, and `error`. The classes `slow`, `redirect_chain`, and `blocked` (403/429) are reported but not flagged broken — they're worth reviewing but may be intentional.
+## Run on Apify
 
-**Why HEAD first?**
-HEAD requests are 5-10× cheaper than GET for the target server and faster for you. Some servers refuse HEAD with 405/403/501 — when that happens we automatically retry with GET, so you still get an accurate result.
+[![Run on Apify](https://images.apifyusercontent.com/gTvnlJwwVJ1NebWERlWLuTx2RlOJmA4EocV-NvWtCY4/w:1800/cb:1/aHR0cHM6Ly9hcGlmeS5jb20vc3RhdGljL3J1bi1vbi1hcGlmeS5zdmc.webp)](https://apify.com/accurate_pouch/broken-link-checker)
 
-## Disclaimer
-
-Broken Link Checker only verifies HTTP responses to URLs. It does not download page content beyond crawl mode (which fetches HTML to extract links). Use this actor responsibly: respect target site Terms of Service, set sensible concurrency for small sites, and do not use the tool to probe systems you do not own or have permission to audit. The actor reports raw HTTP signals — interpretation (whether a 403 is intentional access control or a broken link) is up to you.
-
-## Support and feedback
-
-Found a bug or want a feature? Open an issue on the actor's [Issues tab](https://apify.com/khadinakbar/broken-link-checker/issues) on Apify Console.
+No setup needed. Click above to run in the cloud. $0.003 per operation.
